@@ -1,0 +1,93 @@
+[
+  {
+    "url": "https://sentry.io/pricing/",
+    "isRepresentativeRun": true,
+    "summary": {
+      "performance": 0.47,
+      "accessibility": 1,
+      "best-practices": 0.93,
+      "seo": 0.92,
+      "pwa": 0
+    },
+    "audits": {
+      "first-contentful-paint": {
+        "id": "first-contentful-paint",
+        "title": "First Contentful Paint",
+        "score": 0,
+        "numericValue": 9444.887,
+        "numericUnit": "millisecond",
+        "displayValue": "9.4 s"
+      },
+      "largest-contentful-paint": {
+        "id": "largest-contentful-paint",
+        "title": "Largest Contentful Paint",
+        "score": 0,
+        "numericValue": 17136,
+        "numericUnit": "millisecond",
+        "displayValue": "17.1 s"
+      },
+      "interactive": {
+        "id": "interactive",
+        "title": "Time to Interactive",
+        "score": 0,
+        "numericValue": 17143.537350000002,
+        "numericUnit": "millisecond",
+        "displayValue": "17.1 s"
+      }
+    },
+    "assertionResults": [
+      {
+        "name": "categories:performance",
+        "level": "warn",
+        "minScore": 0.9,
+        "actualScore": 0.47,
+        "values": [
+          0.47,
+          0.45,
+          0.44
+        ],
+        "operator": ">=",
+        "passed": false
+      },
+      {
+        "name": "categories:accessibility",
+        "level": "warn",
+        "minScore": 0.95,
+        "actualScore": 1,
+        "values": [
+          1,
+          1,
+          1
+        ],
+        "operator": ">=",
+        "passed": true
+      },
+      {
+        "name": "categories:best-practices",
+        "level": "warn",
+        "minScore": 0.95,
+        "actualScore": 0.93,
+        "values": [
+          0.93,
+          0.93,
+          0.93
+        ],
+        "operator": ">=",
+        "passed": false
+      },
+      {
+        "name": "categories:seo",
+        "level": "warn",
+        "minScore": 0.95,
+        "actualScore": 0.92,
+        "values": [
+          0.92,
+          0.92,
+          0.92
+        ],
+        "operator": ">=",
+        "passed": false
+      }
+    ]
+  }
+]

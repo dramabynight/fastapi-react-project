@@ -1,0 +1,53 @@
+# ⚠️  WARNING: EDUCATIONAL EXAMPLE ONLY - NOT RECOMMENDED FOR PRODUCTION
+#
+# This Traefik configuration is provided as an educational example only.
+# According to our architecture documentation (backend/docs/SECURITY.md),
+# Traefik is NOT recommended for most deployments as it conflicts with
+# hosting provider edge services (Railway, AWS, GCP, Azure, etc.).
+#
+# For production deployments, rely on your hosting provider's built-in
+# ingress/proxy services instead of running your own reverse proxy.
+#
+# This example is kept for:
+# - Educational purposes
+# - Self-hosted scenarios (rare)
+# - Understanding reverse proxy concepts
+#
+# See backend/docs/SECURITY.md for detailed analysis of why Traefik
+# is not recommended for cloud-hosted applications.
+
+http:
+  routers:
+    api-public:
+      entryPoints:
+        - http
+      rule: Host(`api.localhost`)
+      service: api
+      middlewares:
+        - api-sec-headers
+        - api-ratelimit
+        - api-inflight
+
+
+  services:
+    api:
+      loadBalancer:
+        servers:
+          - url: http://api:8000
+
+
+  middlewares:
+    api-sec-headers:
+      headers:
+        stsSeconds: 15552000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        contentTypeNosniff: true
+        browserXSSFilter: true
+    api-ratelimit:
+      rateLimit:
+        average: 50
+        burst: 100
+    api-inflight:
+      inFlightReq:
+        amount: 200

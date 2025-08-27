@@ -1,0 +1,116 @@
+# Justfile for FastAPI template
+
+set shell := ['/bin/zsh', '-eu', '-c']
+set export := true
+
+# Environment
+PYTHONPATH := '.'
+
+# Binaries
+UV := 'uv run'
+
+# Default: show available recipes
+default: help
+
+help:
+    @just --list
+# --- Docker Compose helpers ---
+
+docker-up:
+    @echo 'Starting local stack with Docker Compose'
+    docker compose up -d --build
+
+docker-down:
+    @echo 'Stopping local stack and removing volumes'
+    docker compose down -v
+
+docker-logs:
+    docker compose logs -f --tail=200
+
+
+# --- Development Servers ---
+
+# Start FastAPI with hot reload (local dev)
+dev:
+    @echo 'Starting FastAPI (reload) → http://127.0.0.1:8000'
+    {{UV}} uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+# Start FastAPI without reload (prod-like)
+serve:
+    @echo 'Starting FastAPI → http://0.0.0.0:8000'
+    {{UV}} uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+# Alias to dev server for discoverability
+serve-dev: dev
+
+# Quick import smoke test (no server needed)
+health-check:
+    {{UV}} python -c 'import app.main; print("import-ok")'
+
+# Start server in background, verify health, then terminate
+dev-check:
+    @echo 'Launching FastAPI in background and checking /api/v1/health'
+    ({{UV}} uvicorn app.main:app --host 127.0.0.1 --port 8000 >/dev/null 2>&1 &)
+    pid=$!; \
+    trap 'kill -9 $pid >/dev/null 2>&1 || true' EXIT; \
+    for i in {1..50}; do \
+        if curl -sf 'http://127.0.0.1:8000/api/v1/health' >/dev/null; then \
+            echo 'Server is up ✅ http://127.0.0.1:8000'; \
+            exit 0; \
+        fi; \
+        sleep 0.1; \
+    done; \
+    echo 'Server failed to start ❌'; \
+    exit 1
+
+# --- Tests ---
+
+test:
+    {{UV}} --with pytest --with httpx --with pytest-asyncio pytest -q
+
+test-quick:
+    {{UV}} --with pytest --with httpx --with pytest-asyncio pytest -q
+
+# Run a specific test file: just test-file tests/test_health.py
+test-file FILE:
+    {{UV}} --with pytest --with httpx --with pytest-asyncio pytest -q {{FILE}}
+
+# Docker tests (opt-in via RUN_DOCKER_TESTS=1)
+test-docker:
+    RUN_DOCKER_TESTS=1 {{UV}} --with pytest pytest -q tests/docker
+
+# --- Code Quality ---
+
+lint:
+    {{UV}} ruff check .
+
+lint-fix:
+    {{UV}} ruff check --fix .
+
+format:
+    {{UV}} ruff format .
+
+quality:
+    just lint-fix
+    just format
+
+# --- Workflow ---
+
+build:
+    uv sync --frozen
+
+dev-workflow:
+    just build
+    just quality
+    just test
+
+clean:
+    rm -rf .pytest_cache .ruff_cache
+
+# --- Pre-commit ---
+
+pre-commit-install:
+    {{UV}} pre-commit install
+
+pre-commit-all:
+    {{UV}} pre-commit run --all-files

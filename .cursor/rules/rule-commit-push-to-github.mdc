@@ -1,0 +1,73 @@
+---
+description: Commit and Push to Github
+alwaysApply: false
+---
+# Push to Github with CI/CD Validation (Repo‑aligned)
+
+This document defines the single workflow for committing, pushing, and validating code changes on GitHub for this repository.
+
+### 1. Explicit Trigger
+Only commit or push when the user explicitly asks to 'push to GitHub' or 'commit and push'. Never push automatically.
+
+### 2. Unified Push-and-Validate Workflow
+When triggered, follow these steps exactly (commit first, then push):
+
+1. Go to Root
+   - Ensure all commands run from the project root directory.
+
+2. Check Status
+   - `git status`
+
+3. Stage All Changes
+   - `git add .`
+
+4. Construct the Commit Message
+   - If an issue number was provided, end the message with `closes #<number>`.
+   - If not, write a descriptive message without 'closes'.
+   - If the user provided a full message, use it (append `closes #<number>` only if they mentioned an issue).
+
+5. Commit the Changes (wait for hooks)
+   - `git commit -m '<your constructed commit message>'`
+   - Pre‑commit hooks run automatically (see `.pre-commit-config.yaml`): they run linting and the full test suite under `tests/`.
+   - Do not bypass with `--no-verify`. If hooks fail or abort the commit, fix the issues/tests and retry the commit until it succeeds.
+   - Do not run `git push` in the same step; only push after a successful commit.
+
+6. Push to GitHub (only after a successful commit)
+   - `git push`
+
+7. Pull Request (PR)
+   - Do not auto‑create PRs via CLI by default.
+   - If the user asks to create a PR, you may run: `gh pr create --fill --base main`.
+   - Otherwise, the user may open a PR manually in GitHub UI.
+
+8. CI/CD Validation
+   - Rely on GitHub Workflows if present:
+     - Pushes to `main` (or branch): `.github/workflows/ci-main.yml` (if configured)
+     - Pull Requests: `.github/workflows/pr-validation.yml` (if configured)
+   - Do not run any local 'await PR checks' scripts.
+   - Report the status using the GitHub UI (Actions tab) or CLI if requested.
+
+9. Confirm Final Status
+   - Report the success or failure of the push and, if a PR exists, the CI run status to the user.
+
+### 3. Core Command Sequence
+This default sequence should not be altered unless the user requests PR creation.
+
+```bash
+# Stage, Commit, Push
+git status
+git add .
+git commit -m 'Your constructed message (append "closes #<issue>" if applicable)'
+# If commit is aborted by pre-commit hooks, fix issues and re-run commit
+git push
+
+# Optional PR (only if requested)
+# gh pr create --fill --base main
+```
+
+### 4. Final Notes & Critical Rules
+- Never push without explicit user instruction, and never chain commit and push together; always wait for pre‑commit hooks to finish and only push after a successful commit.
+- Always stage all changes with `git add .`.
+- Never bypass pre‑commit hooks.
+- CI is triggered by GitHub workflows if they exist; do not rely on custom 'await' scripts.
+- Tests live in `tests/` and are automatically run by pre‑commit. Optional Docker tests live in `tests/docker` and are opt‑in via `RUN_DOCKER_TESTS=1` (they will be skipped in regular pre‑commit runs).

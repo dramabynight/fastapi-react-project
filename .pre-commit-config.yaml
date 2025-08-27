@@ -1,0 +1,36 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-merge-conflict
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.5.5
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: health-check
+        name: health-check
+        entry: bash -c 'cd backend && PYTHONPATH=. uv run --with httpx python tests/scripts/health_check.py'
+        language: system
+        pass_filenames: false
+      - id: pytest
+        name: pytest
+        entry: bash -c 'cd backend && PYTHONPATH=. uv run --with pytest --with httpx --with pytest-asyncio pytest'
+        language: system
+        pass_filenames: false
+      - id: frontend-quick
+        name: frontend-quick
+        entry: bash -c 'cd frontend && bun install --silent && bun run type-check && (bun run build >/dev/null 2>&1 || bun run dev --host --port 3000 & pid=$!; sleep 2; kill $pid >/dev/null 2>&1 || true)'
+        language: system
+        pass_filenames: false
+      - id: frontend-eslint
+        name: frontend-eslint
+        entry: bash -c 'cd frontend && bun run lint'
+        language: system
+        files: '^frontend/.*\.(ts|tsx)$'

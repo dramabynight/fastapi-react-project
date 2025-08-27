@@ -1,0 +1,32 @@
+# Justfile for Frontend
+
+set shell := ['/bin/zsh', '-eu', '-c']
+set export := true
+
+# Default: show available recipes
+default: help
+
+help:
+    @just --list
+
+# --- Audits ---
+
+lighthouse:
+    @echo 'Running Lighthouse audit and generating JSON summary...'
+    mkdir -p ./lighthouse/reports
+    # Collect LHRs into .lighthouseci
+    lhci collect --config=./lighthouse/lighthouserc.json
+    # Assert budgets but do not fail the recipe; then build a clean summary JSON from latest LHR
+    (lhci assert --config=./lighthouse/lighthouserc.json || true)
+    node ./lighthouse/scripts/build-summary.mjs
+
+# --- Dev / Build ---
+
+dev:
+    bun run dev
+
+build:
+    bun run build
+
+preview:
+    bun run preview

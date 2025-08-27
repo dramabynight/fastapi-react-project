@@ -1,0 +1,88 @@
+# Docker Compose for local development (provider-agnostic)
+#
+# Usage:
+#   - Backend env: cp backend/.env.backend.example backend/.env  (see README)
+#   - Start: docker compose up --build -d
+#   - Stop:  docker compose down -v
+#
+services:
+  traefik:
+    image: traefik:3.0
+    ports:
+      # Use high-numbered ports for local dev to avoid root/collisions
+      - '8081:80'     # HTTP entrypoint
+      - '8090:8080'   # Traefik dashboard (insecure for local dev only)
+    command:
+      - --providers.docker
+      - --providers.docker.exposedbydefault=false
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --entrypoints.http.address=:80
+      - --accesslog
+      - --log
+      - --log.level=DEBUG
+      - --api
+      - --api.insecure=true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik:/etc/traefik/dynamic:ro
+    networks:
+      - traefik-public
+    labels: []
+
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    # Keep direct port mapping for convenience; Traefik will also route to exposed 8000
+    ports:
+      - '8000:8000'
+    expose:
+      - '8000'
+    command: ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      - redis
+      - db
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.api.loadbalancer.server.port=8000
+      - traefik.http.routers.api-public.service=api
+      # Public router (local): http://api.localhost:8081
+      - traefik.http.routers.api-public.rule=Host(`api.localhost`)
+      - traefik.http.routers.api-public.entrypoints=http
+      - traefik.http.routers.api-public.middlewares=api-sec-headers,api-ratelimit,api-inflight
+      # Security headers
+      - traefik.http.middlewares.api-sec-headers.headers.stsSeconds=15552000
+      - traefik.http.middlewares.api-sec-headers.headers.stsIncludeSubdomains=true
+      - traefik.http.middlewares.api-sec-headers.headers.stsPreload=true
+      - traefik.http.middlewares.api-sec-headers.headers.contentTypeNosniff=true
+      - traefik.http.middlewares.api-sec-headers.headers.browserXSSFilter=true
+      # Edge rate limit (broad; values are conservative for local dev)
+      - traefik.http.middlewares.api-ratelimit.ratelimit.average=50
+      - traefik.http.middlewares.api-ratelimit.ratelimit.burst=100
+      # In-flight cap
+      - traefik.http.middlewares.api-inflight.inflightreq.amount=200
+    networks:
+      - traefik-public
+
+  web:
+    build: ./frontend
+    ports:
+      - '3000:3000'
+
+  # Optional dependencies for future features
+  redis:
+    image: redis:7
+    ports:
+      - '6379:6379'
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports:
+      - '5432:5432'
+
+networks:
+  traefik-public:
+    external: false

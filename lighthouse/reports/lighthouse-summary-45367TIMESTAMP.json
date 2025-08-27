@@ -1,0 +1,38 @@
+{
+  "url": "https://sentry.io/pricing/",
+  "timestamp": "2025-08-12T13:38:15.245Z",
+  "isRepresentativeRun": true,
+  "summary": {
+    "performance": 0.48,
+    "accessibility": 0.98,
+    "best-practices": 0.93,
+    "seo": 0.92,
+    "pwa": 0
+  },
+  "audits": {
+    "first-contentful-paint": {
+      "id": "first-contentful-paint",
+      "title": "First Contentful Paint",
+      "score": 0,
+      "numericValue": 9173.1635,
+      "numericUnit": "millisecond",
+      "displayValue": "9.2 s"
+    },
+    "largest-contentful-paint": {
+      "id": "largest-contentful-paint",
+      "title": "Largest Contentful Paint",
+      "score": 0,
+      "numericValue": 16356.907499999998,
+      "numericUnit": "millisecond",
+      "displayValue": "16.4 s"
+    },
+    "interactive": {
+      "id": "interactive",
+      "title": "Time to Interactive",
+      "score": 0.05,
+      "numericValue": 16488.9075,
+      "numericUnit": "millisecond",
+      "displayValue": "16.5 s"
+    }
+  }
+}

@@ -1,0 +1,78 @@
+name: PR - Frontend (ESLint + E2E)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Playwright tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Detect frontend workspace
+        id: detect
+        run: |
+          if [ -f frontend/package.json ]; then
+            echo 'present=true' >> "$GITHUB_OUTPUT"
+            if [ -f frontend/playwright.config.ts ] || [ -f frontend/playwright.config.js ] || [ -f frontend/playwright.config.mjs ] || [ -f frontend/playwright.config.cjs ] || [ -d frontend/e2e ] || [ -d frontend/tests ] || [ -d frontend/test ]; then
+              echo 'has_playwright=true' >> "$GITHUB_OUTPUT"
+            else
+              echo 'has_playwright=false' >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo 'present=false' >> "$GITHUB_OUTPUT"
+            echo 'has_playwright=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Bun
+        if: ${{ steps.detect.outputs.present == 'true' }}
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: '1.1.0'
+
+      - name: Install frontend deps (if frontend exists)
+        working-directory: frontend
+        if: ${{ steps.detect.outputs.present == 'true' }}
+        run: |
+          if [ -f package.json ]; then bun install --frozen-lockfile || bun install; else echo 'No frontend/package.json, skipping'; fi
+
+      - name: Run ESLint (if frontend exists)
+        working-directory: frontend
+        if: ${{ steps.detect.outputs.present == 'true' }}
+        run: |
+          if [ -f package.json ]; then bun run lint; else echo 'No frontend/package.json, skipping'; fi
+
+      - name: Install Playwright browsers (if frontend exists)
+        working-directory: frontend
+        if: ${{ steps.detect.outputs.present == 'true' && steps.detect.outputs.has_playwright == 'true' }}
+        run: |
+          if [ -f package.json ]; then bunx playwright install --with-deps; else echo 'No frontend/package.json, skipping'; fi
+
+      - name: Run Playwright tests (if frontend exists)
+        working-directory: frontend
+        env:
+          CI: 'true'
+        if: ${{ steps.detect.outputs.present == 'true' && steps.detect.outputs.has_playwright == 'true' }}
+        run: |
+          if [ -f package.json ]; then bunx playwright test --reporter=list; else echo 'No frontend/package.json, skipping'; fi
+
+      - name: Upload Playwright report
+        if: ${{ steps.detect.outputs.present == 'true' && steps.detect.outputs.has_playwright == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7

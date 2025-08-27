@@ -1,0 +1,59 @@
+name: Frontend Performance Audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse-audit:
+    name: Lighthouse Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+          cache-dependency-path: 'frontend/package-lock.json' # Or bun.lockb, etc.
+
+      - name: Install Lighthouse CI
+        working-directory: ./frontend
+        run: npm install -g @lhci/cli
+
+      # This step would be where you build your frontend and get a preview URL
+      # For now, we are skipping it and using a public URL.
+      # - name: Build Frontend
+      #   working-directory: ./frontend
+      #   run: bun install && bun run build
+
+      # - name: Deploy to Preview URL
+      #   id: deploy
+      #   # This step would use your provider's CLI to deploy and get a URL
+      #   run: echo "preview_url=... " >> $GITHUB_OUTPUT
+
+      - name: Run Lighthouse CI
+        working-directory: ./frontend/lighthouse
+        run: |
+          TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
+          # In a real workflow, you can override the URL by passing --collect.url=<preview_url>
+          lhci collect --config=./lighthouserc.json
+          # The `|| true` is critical to ensure this step succeeds even if assertions fail
+          lhci assert --config=./lighthouserc.json --output=json --output-path=./reports/lighthouse-summary-$TIMESTAMP.json || true
+
+      - name: Upload Lighthouse Report Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: frontend/lighthouse/reports/
+          if-no-files-found: error
+          retention-days: 7

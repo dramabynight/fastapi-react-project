@@ -1,0 +1,62 @@
+# Test/coverage artifacts
+frontend/coverage/
+frontend/test-results/
+
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment files
+.env
+.env.*
+!.env.example
+.envrc
+
+# macOS
+.DS_Store
+
+# IDEs/Editors
+.vscode/
+.idea/
+.cursor/
+
+# Testing / coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Linters / type checkers
+.ruff_cache/
+.mypy_cache/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# uv artifacts
+.uv/
+
+# Logs
+logs/
+*.log
+
+# Databases
+*.sqlite3
+
+# Alembic
+alembic.ini.bak
+
+# Docker / runtime pids
+*.pid
+
+# Node (frontend)
+node_modules/
+**/node_modules/
+frontend/dist/

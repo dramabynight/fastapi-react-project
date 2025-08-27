@@ -1,0 +1,56 @@
+[project]
+name = "fastapi-template"
+version = "0.0.1"
+description = "Provider-agnostic FastAPI template with SQLAlchemy, Alembic, ARQ, and Redis"
+readme = "README.md"
+requires-python = ">=3.13"
+authors = [{ name = "dienstplan", email = "devnull@example.com" }]
+keywords = ["fastapi", "sqlalchemy", "alembic", "redis", "arq", "template"]
+
+dependencies = [
+  "fastapi>=0.116.1",
+  "uvicorn[standard]>=0.30.0",
+  "pydantic>=2.11.7",
+  "pydantic-settings>=2.3.0",
+  "SQLAlchemy>=2.0.42",
+  "alembic>=1.12.0",
+  "psycopg[binary]>=3.1.0",
+  "arq>=0.25.0",
+  "redis>=5.0.0",
+  "argon2-cffi>=23.1.0",
+  "PyJWT>=2.10.1",
+  "python-multipart>=0.0.9",
+  "slowapi>=0.1.9",
+  "pre-commit>=3.5.0",
+]
+
+[project.optional-dependencies]
+auth = ["argon2-cffi>=23.1", "PyJWT>=2.8"]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-asyncio>=0.23.8",
+  "httpx>=0.27.2",
+  "ruff>=0.5.5",
+]
+
+[tool.uv]
+preview = true
+
+
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "--tb=short --strict-markers"
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+  # Third-party PendingDeprecation from Starlette import path; acceptable until upstream fix
+  'ignore:Please use `import python_multipart` instead\.:PendingDeprecationWarning:starlette\\.formparsers',
+  'ignore::PendingDeprecationWarning:starlette\\.formparsers',
+  'ignore:Please use `import python_multipart` instead:PendingDeprecationWarning',
+]
