@@ -202,3 +202,80 @@ Our first documented deployment guide is for Railway. See detailed steps in:
 -   [`deployments/railway/README.md`](./deployments/railway/README.md)
 
 Quick note: On Railway, create two services from this repo — one pointing to `backend/Dockerfile` (API) and one to `frontend/Dockerfile` (React). Set the `INTERNAL_API_KEY` environment variable on both services with the same generated key. The backend uses private networking, while the frontend is public. Traefik is not required on Railway; it provides ingress by default.
+
+## Known Issues & Setup Troubleshooting
+
+This section documents common issues encountered when setting up the repository on new systems, especially macOS.
+
+### Missing Development Tools
+
+- **`uv` not installed**: Install via `curl -LsSf https://astral.sh/uv/install.sh | sh` and add to PATH with `source $HOME/.local/bin/env`
+- **`bun` not installed**: Install via `curl -fsSL https://bun.sh/install | bash` and restart shell
+- **`just` not installed**: Install via `brew install just` (macOS) or see [just installation docs](https://github.com/casey/just#installation)
+
+### Environment Configuration Issues
+
+- **Missing `.env` files**: The repository doesn't include `.env.example` files. Create them manually:
+  - **Backend**: Use the example in the Quick Start section, ensuring `CORS_ORIGINS` is a JSON array: `["http://127.0.0.1:3000"]`
+  - **Frontend**: Set `INTERNAL_API_URL=http://127.0.0.1:8000` and use the same `INTERNAL_API_KEY` as backend
+- **CORS configuration format error**: Use JSON array format `CORS_ORIGINS=["http://127.0.0.1:3000"]`, not plain string `CORS_ORIGINS=http://127.0.0.1:3000`
+- **API key mismatch**: Ensure the same `INTERNAL_API_KEY` is used in both backend and frontend `.env` files
+
+### Apple Silicon (M1/M2) Compatibility Issues
+
+- **Rollup native binary missing**: Frontend may fail with "Cannot find module @rollup/rollup-darwin-x64" error
+  - **Root cause**: Rollup's native binaries don't work correctly with Node.js on Apple Silicon
+  - **Solution**: Use bun runtime instead of Node.js for Vite:
+    - Update `frontend/package.json`: change `"dev": "vite"` to `"dev": "bunx --bun vite"`
+    - Or run directly: `bunx --bun vite --port 3000`
+  - **Alternative fix** (if needed): `cd frontend && bun add @rollup/rollup-darwin-arm64 @rollup/rollup-darwin-x64`
+  - If issue persists: `rm -rf node_modules bun.lockb && bun install`
+
+### Development Workflow Issues
+
+- **Dependencies not auto-installed**: You must manually install dependencies:
+  - **Backend**: `cd backend && uv sync`
+  - **Frontend**: `cd frontend && bun install`
+- **Virtual environment not auto-activated**: The Python virtual environment doesn't activate automatically when opening terminal
+  - **Solution**: Run `source $HOME/.local/bin/env` or use `uv run` prefix for commands
+- **Services don't start**: Use the correct commands:
+  - **Backend**: `just backend` or `cd backend && just dev`
+  - **Frontend**: `just frontend` or `cd frontend && just dev`
+
+### Service Testing & Authentication
+
+- **Backend health check fails**: The `/api/v1/health` endpoint requires authentication
+  - **Expected response**: `{"detail":"Invalid or missing internal API key"}` (this means it's working)
+  - **Authenticated test**: `curl -H "X-Internal-API-Key: YOUR_KEY_HERE" http://127.0.0.1:8000/api/v1/health`
+- **Frontend not responding**: Check if Vite is actually running on port 3000
+  - **Debug**: Check `lsof -i :3000` and look for Node.js/Bun processes
+
+### Quick Setup Checklist
+
+When setting up on a new system, run these commands in order:
+
+```bash
+# 1. Install tools (macOS)
+curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -fsSL https://bun.sh/install | bash
+brew install just
+
+# 2. Restart terminal or source PATH
+source $HOME/.local/bin/env
+exec $SHELL
+
+# 3. Install dependencies
+cd backend && uv sync
+cd ../frontend && bun install
+
+# 4. Create environment files (see Quick Start section)
+# 5. Fix Apple Silicon frontend issue (if needed)
+cd frontend
+# Update package.json: "dev": "vite" → "dev": "bunx --bun vite"
+
+# 6. Start services
+just backend    # in one terminal
+just frontend   # in another terminal (or: cd frontend && bun run dev)
+```
+
+If you encounter other issues not listed here, please check the project's GitHub Issues or create a new issue with your system details.

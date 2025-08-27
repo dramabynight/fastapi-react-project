@@ -9,7 +9,7 @@
     "bun": ">=1.1.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "bunx --bun vite",
     "build": "vite build",
     "preview": "vite preview --port 3000 --strictPort",
     "start": "bun server.ts",
@@ -21,6 +21,8 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@rollup/rollup-darwin-arm64": "^4.49.0",
+    "@rollup/rollup-darwin-x64": "4.49.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
