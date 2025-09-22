@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@rollup/rollup-darwin-arm64": "^4.49.0",
-    "@rollup/rollup-darwin-x64": "4.49.0",
+    "@rollup/rollup-darwin-x64": "4.52.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
