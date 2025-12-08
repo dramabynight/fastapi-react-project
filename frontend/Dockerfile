@@ -1,5 +1,5 @@
 # Stage 1: Build with Bun
-FROM oven/bun:1.1.0 AS base
+FROM oven/bun:1.3.4 AS base
 WORKDIR /app
 
 # Install deps
